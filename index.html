@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAD — Find the Error</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #ffffff; --border: #e2ddd6;
+    --text: #1a1814; --muted: #7a7570;
+    --accent: #2d5a8e; --accent-light: #e8f0f9;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; color: var(--text); }
+  .container { width: 100%; max-width: 600px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .top-badge { display: flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 40px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; width: fit-content; margin: 0 auto 1.5rem; text-transform: uppercase; }
+  .dot-pulse { width: 7px; height: 7px; border-radius: 50%; background: #7fc9ff; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; margin-bottom: 1rem; }
+  .card-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .card-sub { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.6; }
+  .rules { background: var(--accent-light); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+  .rule { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--accent); line-height: 1.5; }
+  .rule:last-child { margin-bottom: 0; }
+  .rule-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  .field input { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); transition: border-color 0.2s; }
+  .field input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .btn { width: 100%; padding: 13px; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1e3f66; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-next { background: var(--accent); color: #fff; width: 100%; padding: 12px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 1.25rem; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .btn-next:hover { background: #1e3f66; }
+  .quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .q-info { font-size: 13px; color: var(--muted); }
+  .q-student { font-size: 13px; font-weight: 500; color: var(--accent); }
+  .progress-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .p-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--border); transition: background 0.3s; }
+  .p-dot.done { background: var(--accent); }
+  .p-dot.active { background: #7fc9ff; border: 2px solid var(--accent); }
+  .q-label { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .q-text { font-size: 15px; font-weight: 500; line-height: 1.65; margin-bottom: 1rem; color: var(--text); }
+  .code-block { background: #1e1e2e; color: #cdd6f4; font-family: 'Courier New', monospace; font-size: 13.5px; line-height: 1.7; padding: 1.25rem 1.5rem; border-radius: var(--radius-sm); margin-bottom: 1rem; overflow-x: auto; white-space: pre; }
+  .write-hint { background: var(--accent-light); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; color: var(--accent); margin-bottom: 1rem; }
+  .status-card { text-align: center; padding: 2.5rem 2rem; }
+  .status-icon { font-size: 48px; margin-bottom: 1rem; }
+  .status-card h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .status-card p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .done-card { text-align: center; padding: 2rem; }
+  .done-icon { font-size: 56px; margin-bottom: 1rem; }
+  .done-card h2 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+  .done-card p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  @media (max-width: 480px) { body { padding: 1rem 0.75rem; } .card { padding: 1.5rem; } .code-block { font-size: 12px; padding: 1rem; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div id="s-start" class="screen active">
+    <div class="top-badge"><div class="dot-pulse"></div> MAD — Find the Error</div>
+    <div class="card">
+      <div class="card-title">Dart Error Detection Quiz</div>
+      <div class="card-sub">Mobile App Development — Flutter & Dart. Har question mein ek Dart code diya jayega. Error dhundo aur paper pe likho.</div>
+      <div class="rules">
+        <div class="rule"><span class="rule-icon">📝</span> Answers paper pe likhne hain — phone pe nahi</div>
+        <div class="rule"><span class="rule-icon">🔀</span> Har student ko alag order mein questions milenge</div>
+        <div class="rule"><span class="rule-icon">➡️</span> Next dabao agle question ke liye</div>
+        <div class="rule"><span class="rule-icon">🔟</span> Total 10 questions hain</div>
+        <div class="rule"><span class="rule-icon">🔒</span> Back button disable hai</div>
+      </div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="inp-name" placeholder="Enter your name..." maxlength="50" />
+      </div>
+      <div class="field">
+        <label>Roll Number</label>
+        <input type="text" id="inp-roll" placeholder="Enter your roll no..." maxlength="20" />
+      </div>
+      <button class="btn btn-primary" id="start-btn" onclick="beginQuiz()" disabled>Start →</button>
+    </div>
+  </div>
+
+  <div id="s-quiz" class="screen">
+    <div class="quiz-header">
+      <div class="q-info" id="q-counter">Question 1 / 10</div>
+      <div class="q-student" id="q-student"></div>
+    </div>
+    <div class="progress-row" id="prog-dots"></div>
+    <div class="card">
+      <div class="q-label">Find the error in this Dart code:</div>
+      <div class="q-text" id="q-title"></div>
+      <div class="code-block" id="q-code"></div>
+      <div class="write-hint">✏️ Write the error and correction on your paper.</div>
+      <button class="btn-next" id="next-btn" onclick="nextQ()">Next →</button>
+    </div>
+  </div>
+
+  <div id="s-done" class="screen">
+    <div class="card done-card">
+      <div class="done-icon">✅</div>
+      <h2>Quiz Complete!</h2>
+      <p>Sab questions ho gaye.<br>Ab apna paper submit karo.<br><br><strong>Name:</strong> <span id="done-name"></span><br><strong>Roll No:</strong> <span id="done-roll"></span></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    title: "Hello World",
+    code:
+`void main() {
+  String name = "Ali"
+  print("Hello, ${"$"}name");
+}`
+  },
+  {
+    title: "Integer Division",
+    code:
+`void main() {
+  int a = 10;
+  int b = 3;
+  int result = a / b;
+  print(result);
+}`
+  },
+  {
+    title: "User Input",
+    code:
+`import 'dart:io';
+
+void main() {
+  print("Enter your age:");
+  int age = stdin.readLineSync();
+  print("Your age is ${"$"}age");
+}`
+  },
+  {
+    title: "If-Else Condition",
+    code:
+`void main() {
+  int marks = 75;
+  if marks > 50 {
+    print("Pass");
+  } else {
+    print("Fail");
+  }
+}`
+  },
+  {
+    title: "For Loop",
+    code:
+`void main() {
+  for (int i = 0; i <= 5; i--) {
+    print(i);
+  }
+}`
+  },
+  {
+    title: "Function with Return",
+    code:
+`int addNumbers(int a, int b) {
+  int sum = a + b;
+}
+
+void main() {
+  print(addNumbers(3, 4));
+}`
+  },
+  {
+    title: "List Index",
+    code:
+`void main() {
+  List<int> numbers = [1, 2, 3, 4, 5];
+  print(numbers[5]);
+}`
+  },
+  {
+    title: "Switch Statement",
+    code:
+`void main() {
+  int day = 3;
+  switch (day) {
+    case 1:
+      print("Monday");
+    case 2:
+      print("Tuesday");
+    case 3:
+      print("Wednesday");
+  }
+}`
+  },
+  {
+    title: "Map Key",
+    code:
+`void main() {
+  Map<String, int> scores = {
+    "Ali": 90,
+    "Sara": 85,
+  };
+  print(scores["ahmed"]);
+}`
+  },
+  {
+    title: "Do-While Loop",
+    code:
+`void main() {
+  int i = 1;
+  do {
+    print(i);
+    i++;
+  } while (i < 1)
+}`
+  },
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let questions = [];
+let curQ = 0;
+let studentName = '', rollNo = '';
+
+document.getElementById('inp-name').addEventListener('input', validateInputs);
+document.getElementById('inp-roll').addEventListener('input', validateInputs);
+
+function validateInputs() {
+  const n = document.getElementById('inp-name').value.trim();
+  const r = document.getElementById('inp-roll').value.trim();
+  document.getElementById('start-btn').disabled = !(n.length >= 2 && r.length >= 1);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function beginQuiz() {
+  studentName = document.getElementById('inp-name').value.trim();
+  rollNo = document.getElementById('inp-roll').value.trim();
+  questions = shuffle(QUESTIONS);
+  curQ = 0;
+  document.getElementById('q-student').textContent = studentName + ' | ' + rollNo;
+  buildDots();
+  loadQ(0);
+  showScreen('s-quiz');
+  history.pushState(null, null, location.href);
+  window.addEventListener('popstate', () => history.pushState(null, null, location.href));
+}
+
+function buildDots() {
+  const wrap = document.getElementById('prog-dots');
+  wrap.innerHTML = '';
+  questions.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'p-dot' + (i === 0 ? ' active' : '');
+    d.id = 'pd' + i;
+    wrap.appendChild(d);
+  });
+}
+
+function updateDots(idx) {
+  questions.forEach((_, i) => {
+    const d = document.getElementById('pd' + i);
+    if (!d) return;
+    d.className = 'p-dot' + (i < idx ? ' done' : i === idx ? ' active' : '');
+  });
+}
+
+function loadQ(idx) {
+  if (idx >= questions.length) { showDone(); return; }
+  curQ = idx;
+  updateDots(idx);
+  document.getElementById('q-counter').textContent = 'Question ' + (idx + 1) + ' / ' + questions.length;
+  document.getElementById('q-title').textContent = questions[idx].title;
+  document.getElementById('q-code').textContent = questions[idx].code;
+  const btn = document.getElementById('next-btn');
+  btn.textContent = (idx + 1 === questions.length) ? 'Finish ✓' : 'Next →';
+}
+
+function nextQ() {
+  loadQ(curQ + 1);
+}
+
+function showDone() {
+  document.getElementById('done-name').textContent = studentName;
+  document.getElementById('done-roll').textContent = rollNo;
+  showScreen('s-done');
+}
+</script>
+</body>
+</html>
